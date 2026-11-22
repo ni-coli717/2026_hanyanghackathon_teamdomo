@@ -35,7 +35,7 @@
   <strong>시연 설정</strong>
   <button data-act="fan">공기청정기 USB 연결</button><span id="fan-state" class="muted">연결 안 됨</span>
   <button data-act="sensor">센서 USB 연결</button><span id="sensor-state" class="muted">연결 안 됨</span>
-  <span id="usb-note" class="muted" hidden>USB 연결(공기청정기 · 센서): 노트북에서 직접 실행할 때만</span>
+  <span id="usb-note" hidden><button data-act="popout">USB 연결용 새 창 열기</button> <span class="muted">(배포본은 새 창에서만 USB 연결 가능)</span></span>
   <label><input type="checkbox" id="practice"> 센서 가상 값 <span class="muted">(시연용 · 화면에 표시됨)</span></label>
   <div class="speed" role="group" aria-label="속도"><span>속도</span><button data-speed="slow">느리게</button><button data-speed="normal">보통</button><button data-speed="fast">빠르게</button></div>
   <span id="map-state" class="muted">지도 확인 중</span>
@@ -43,5 +43,5 @@
  </div>
 </main>
 <script src="data.js?v=5"></script>
-<script src="demo.js?v=14"></script>
+<script src="demo.js?v=15"></script>
 </body></html>

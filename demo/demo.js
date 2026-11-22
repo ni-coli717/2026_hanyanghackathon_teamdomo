@@ -20,8 +20,10 @@ const levelAt=(h,z)=>frameAt(h)?.zones?.[z]?.pred?.level||null;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 배포본(Streamlit 컴포넌트 · ?demo=1) 안에서 도는지. 그 안에서는 USB(Web Serial)를 브라우저가 막고, 지도 저장(sw.js)은 쓰지 않는다.
 const EMBED=/\/component\//.test(location.pathname);
+// 배포본을 Streamlit 화면 안(iframe)에서 보는지. 컴포넌트 주소를 새 창으로 직접 열면 FRAMED=false 이고, 그때는 USB(Web Serial)를 쓸 수 있다.
+const FRAMED=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 // 배포본: Streamlit 에 '준비됨'만 알린다(보내는 값 없음). 안 알리면 Streamlit 이 컴포넌트 시간 초과 경고를 띄운다.
-if(EMBED)try{window.parent.postMessage({isStreamlitMessage:true,apiVersion:1,type:'streamlit:componentReady'},'*');}catch(e){}
+if(EMBED&&FRAMED)try{window.parent.postMessage({isStreamlitMessage:true,apiVersion:1,type:'streamlit:componentReady'},'*');}catch(e){}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 // ------------------------------------------------------------------ 속도 (S 설정 · 기본 '느리게')
@@ -715,7 +717,7 @@ function startPractice(){
  practice=setInterval(()=>{t++;const r=Math.max(0,Math.min(1,(t-24)/120)),rise=r*r*(3-2*r)*38;v+=((120+rise)-v)*.25;addSample(v+Math.sin(t/4)*1.2+(Math.random()-.5)*1.6);},250);
 }
 $('setup').addEventListener('click',e=>{
- const a=e.target.dataset?.act;if(a==='fan'||a==='sensor')connect(a);if(a==='restart'){$('setup').hidden=true;go(0);}
+ const a=e.target.dataset?.act;if(a==='fan'||a==='sensor')connect(a);if(a==='popout')window.open(location.href,'_blank');if(a==='restart'){$('setup').hidden=true;go(0);}
  const sp=e.target.dataset?.speed;if(sp&&SPEEDS[sp]){speedKey=sp;try{localStorage.setItem('konect.demo.speed',sp);}catch(err){}markSpeed();}
 });
 function markSpeed(){document.querySelectorAll('#setup [data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.speed===speedKey)));}
@@ -757,7 +759,8 @@ new MutationObserver(()=>{clearInterval(mapTimer);if(!$('setup').hidden){mapStat
  frame.srcdoc=html.replace('<head>',`<head><base href="${base}"><script src="${new URL('shim.js?v=2',location.href).href}"><\/script>`);
 })();
 $('brand-day').textContent=`${Y}.${M}.${DD} · 김포한강신도시`;
-if(EMBED){document.querySelectorAll('#setup [data-act=fan],#setup [data-act=sensor],#fan-state,#sensor-state').forEach(e=>e.hidden=true);$('usb-note').hidden=false;$('map-state').hidden=true;}
+if(EMBED&&FRAMED){document.querySelectorAll('#setup [data-act=fan],#setup [data-act=sensor],#fan-state,#sensor-state').forEach(e=>e.hidden=true);$('usb-note').hidden=false;}
+if(EMBED)$('map-state').hidden=true;
 setClock();$('count').textContent=`1 / ${SCENES.length}`;$('scene-name').textContent=SCENES[0].name;
 window.__demo={get scene(){return i;},get cardAction(){return card?.act?.button||null;},get busy(){return !cardFn;}};   // 확인용(읽기만)
 })();
