@@ -328,11 +328,70 @@ function go(n){
  if(n===0){recorded=false;lastRecord=null;mode='auto';manualUntil=null;shownCounts={};position=D.record_point.slice();}
  i=n;const s=SCENES[i];
  $('scene-name').textContent=s.name;$('count').textContent=`${i+1} / ${SCENES.length}`;
- stopOver();closeRecord();hint(null);hideCard();showTimeline(false);showBig(false);$('bigclock').hidden=true;updateFlow();$('flow').classList.remove('learn','closed');holdApp=false;
+ hideHardware();stopOver();closeRecord();hint(null);hideCard();showTimeline(false);showBig(false);$('bigclock').hidden=true;updateFlow();$('flow').classList.remove('learn','closed');holdApp=false;
  $('brand-day').textContent=`${Y}.${M}.${DD} · 김포한강신도시`;
  s.run(id).catch(e=>{if(e!==CANCEL)console.error(e);});
 }
 const next=()=>go(i+1);
+
+// ------------------------------------------------------------------ 특별 세션 실물 영상 (실시간 기기 연결과 구분)
+// 원본 촬영의 오른쪽 기기 부분만 잘라낸 무음 영상. 예측/센서 값은 원래 시연 로직을 그대로 사용한다.
+let hardwareEnabled=true;
+const hardwarePanel=document.createElement('aside');
+hardwarePanel.id='hardware-panel';hardwarePanel.hidden=true;
+hardwarePanel.innerHTML='<div class="hw-head"><div><strong id="hw-name"></strong><span>실물 기기 사전 촬영 영상</span></div><button type="button" id="hw-replay" hidden>↻ 다시 재생</button></div><video id="hw-video" muted playsinline preload="auto" aria-label="실물 기기 사전 촬영 영상"></video><p id="hw-note" aria-live="polite"></p>';
+document.body.appendChild(hardwarePanel);
+const hwVideo=$('hw-video');
+const hardwareStyle=document.createElement('style');
+hardwareStyle.textContent=`
+#hardware-panel{position:absolute;inset:var(--bar-h) 0 0 auto;width:38%;display:flex;flex-direction:column;background:#14232b;color:white;border-left:1px solid #DCE5E9;z-index:4}
+.hw-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;color:var(--ink);flex:none}
+.hw-head strong{display:block;font-size:18px;font-weight:700}.hw-head span{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+#hw-replay{padding:7px 10px;background:var(--petrol-soft);color:var(--petrol);border-radius:6px;font-weight:700;white-space:nowrap}
+#hw-video{width:100%;flex:1;min-height:0;object-fit:contain;background:#14232b;display:block}
+#hw-note{margin:0;padding:9px 16px;min-height:38px;background:#fff;color:var(--ink3);font-size:13px;text-align:center}
+#stage.hardware-mode{right:38%;overflow:hidden}
+#stage.hardware-mode #app{width:100vw;left:-38vw;right:auto}
+#stage.hardware-mode #timeline{left:16px;right:16px;padding:0 48px;}
+#stage.hardware-mode #bigclock{left:50%}
+#stage.hardware-mode #card{width:min(340px,calc(100% - 32px))}
+#stage.hardware-sensor #over{left:16px;width:calc(100% - 32px);bottom:172px;padding:18px 20px 12px}
+#stage.hardware-sensor .sensor{gap:18px}#stage.hardware-sensor .agree{flex:0 0 190px}
+#stage.hardware-sensor #over h1{font-size:26px}#stage.hardware-sensor .agree dd{font-size:28px}
+#stage.hardware-sensor .agree dt,#stage.hardware-sensor .agree dd small{font-size:13px}
+#stage.hardware-sensor .agree div{padding:8px 0}
+@media(max-width:1100px){#hardware-panel{width:34%}#stage.hardware-mode{right:34%}#stage.hardware-mode #app{left:-34vw}#stage.hardware-sensor .agree{flex-basis:155px}#stage.hardware-mode #timeline{padding:0 35px}#stage.hardware-mode #timeline .lb span{font-size:14px}}
+`;
+document.head.appendChild(hardwareStyle);
+let hwKind=null,hwPlayed=false;
+function hideHardware(){
+ hwKind=null;hwPlayed=false;hwVideo.pause();hwVideo.removeAttribute('src');hwVideo.load();
+ hardwarePanel.hidden=true;$('stage').classList.remove('hardware-mode','hardware-sensor');$('hw-replay').hidden=true;
+}
+function showHardware(kind){
+ if(!hardwareEnabled||ports[kind]||!window.KONECT_HARDWARE?.[kind])return false;
+ hwKind=kind;hwPlayed=false;
+ $('hw-name').textContent=kind==='fan'?'공기청정기':'외부 악취 센서';
+ $('hw-note').textContent=kind==='fan'?'가동 예약 · 실제 영상 재생 대기':'실물 센서 화면 · 왼쪽 그래프는 연습용 가상 신호';
+ $('hw-replay').hidden=true;
+ hwVideo.src=window.KONECT_HARDWARE[kind];hwVideo.muted=true;hwVideo.load();
+ hardwarePanel.hidden=false;$('stage').classList.add('hardware-mode');$('stage').classList.toggle('hardware-sensor',kind==='sensor');
+ return true;
+}
+function playHardware(kind){
+ if(hwKind!==kind)return;
+ if(hwPlayed)return;
+ hwPlayed=true;$('hw-replay').hidden=false;
+ if(kind==='fan')$('hw-note').textContent='20:20 가동 · 사전 촬영된 작동 영상';
+ hwVideo.play().catch(()=>{$('hw-note').textContent='영상 재생 버튼을 눌러 주세요.';});
+}
+$('hw-replay').onclick=()=>{if(hwKind){hwVideo.currentTime=0;hwVideo.play().catch(()=>{});}};
+hwVideo.addEventListener('error',()=>{if(hwKind)$('hw-note').textContent='영상 로드 실패 · 기존 시연 화면으로 계속 진행할 수 있습니다.';});
+const liveSetting=document.createElement('label');
+liveSetting.innerHTML='<input type="checkbox" checked> 실물 기기 사전 촬영 영상 사용';
+$('setup').insertBefore(liveSetting,$('setup').querySelector('.speed'));
+liveSetting.querySelector('input').addEventListener('change',e=>{hardwareEnabled=e.target.checked;if(i===2||i===4)go(i);});
+
 
 // 장면 1 · 예보 탭의 시간 막대를 15시부터 첫 높음까지 한 칸씩(앱의 setTime 을 그대로 부른다)
 // 카드 문구 규칙: 문장으로 끝내지 않는다 · 제목 위 이름표 없음 · 단추 옆 유도 문장 없음 · 작은 줄은 제목에 없는 새 정보 하나만
@@ -375,7 +434,7 @@ async function sceneModel(id){
 async function sceneDevice(id){
  await tween(T('15:00'),600,id);alive(id);push();appTab('devhome');
  if(!ep){showCard({big:'높음 예보 없음 · 가동 일정 없음',act:{button:'주민 기록',onClick:next},target:{app:'#device-card'},side:'right'});return;}
- buildTimeline();showTimeline(true,true);
+ buildTimeline();showHardware('fan');showTimeline(true,true);
  await appEl('#device-card',id,e=>e.offsetHeight>40);
  await pause(1200,id);
  const at={target:{el:'timeline'},anchor:'#timeline .pt.on',side:'above'};
@@ -383,7 +442,7 @@ async function sceneDevice(id){
   act:{button:`${hhmm(onAt)}으로`,onClick:res},...at}));
  alive(id);
  hideCard();
- await flowTo(onAt,id);
+ await flowTo(onAt,id);alive(id);playHardware('fan');
  showCard({step:'2 / 2',big:`${hhmm(onAt)} 공기청정기 가동`,small:`${hhmm(offAt)} 종료`,
   act:{button:'주민 기록',onClick:next},...at});
 }
@@ -426,13 +485,14 @@ function afterRecordCard(id){
 // 장면 5 · 센서: 세 줄(예보 · 주민 · 센서)이 차례로
 async function sceneSensor(id){
  if(!practice){$('practice').checked=true;startPractice();}   // 시연용: 센서 장면은 늘 가상 값으로 그린다
- showOver('sensor');
- showCard({big:'예보 · 주민 기록 · 센서 비교',target:{el:'over'},side:'left',dy:24});
+ const withVideo=showHardware('sensor');
+ showOver('sensor');playHardware('sensor');
+ showCard({big:'예보 · 주민 기록 · 센서 비교',target:{el:'over'},side:withVideo?'below':'left',dy:24});
  await tween(T(SCENES[4].t),600,id);alive(id);push();appTab('');refreshAgree();
  for(const row of document.querySelectorAll('#over .agree > div')){await pause(1300,id);row.classList.add('in');}
  await pause(600,id);
  showCard({big:'예보 · 주민 기록 · 센서 비교',small:'센서: <b>시연용 가상 값</b>'+(ports.sensor?' · 센서 노드 USB 연결됨':''),
-  act:{button:'다시 학습',onClick:next},target:{el:'over'},side:'left',dy:24});
+  act:{button:'다시 학습',onClick:next},target:{el:'over'},side:withVideo?'below':'left',dy:24});
 }
 
 // 장면 6 · 다시 학습 (누를 때마다 한 단계)
@@ -764,3 +824,4 @@ if(EMBED)$('map-state').hidden=true;
 setClock();$('count').textContent=`1 / ${SCENES.length}`;$('scene-name').textContent=SCENES[0].name;
 window.__demo={get scene(){return i;},get cardAction(){return card?.act?.button||null;},get busy(){return !cardFn;}};   // 확인용(읽기만)
 })();
+
