@@ -355,7 +355,8 @@ hardwareStyle.textContent=`
 #stage.hardware-mode #timeline{left:16px;right:16px;padding:0 48px;}
 #stage.hardware-mode #bigclock{left:50%}
 #stage.hardware-mode #card{width:min(340px,calc(100% - 32px))}
-#stage.hardware-sensor #over{left:16px;width:calc(100% - 32px);bottom:172px;padding:18px 20px 12px}
+#stage.hardware-sensor #over{left:16px;width:calc(100% - 32px);bottom:212px;padding:18px 20px 12px}
+#stage.hardware-sensor #card{top:auto;bottom:16px;left:50%;transform:translateX(-50%)!important;transition:none} #stage.hardware-sensor #card .tail{display:none!important}
 #stage.hardware-sensor .sensor{gap:18px}#stage.hardware-sensor .agree{flex:0 0 190px}
 #stage.hardware-sensor #over h1{font-size:26px}#stage.hardware-sensor .agree dd{font-size:28px}
 #stage.hardware-sensor .agree dt,#stage.hardware-sensor .agree dd small{font-size:13px}
