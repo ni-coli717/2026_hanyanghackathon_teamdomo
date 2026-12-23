@@ -105,10 +105,29 @@ def summarize(res: pd.DataFrame) -> str:
 
 
 # ------------------------------------------------------------------ 기상청 단기예보
-def fetch_kma_forecast(service_key: str, nx: int = 55, ny: int = 129, base: dt.datetime | None = None) -> pd.DataFrame:
-    """기상청 단기예보 조회(getVilageFcst). 김포 운양동 격자는 nx=55, ny=129(Lambert 변환으로 확인).
-    VEC 풍향(도), WSD 풍속(m/s), REH 습도(%), TMP 기온(℃), PCP 1시간 강수량(문자열)."""
+def _get_with_retry(url: str, params: dict, retry_waits: tuple = ()):
+    """연결 실패·시간 초과·5xx 응답이면 retry_waits(초)만큼 쉬고 다시 요청한다. 인증 오류 등은 재시도하지 않는다."""
+    import time
     import requests
+    for i, wait in enumerate([*retry_waits, None], start=1):
+        try:
+            r = requests.get(url, params=params, timeout=20)
+            if r.status_code < 500 or wait is None:
+                return r
+            why = f"HTTP {r.status_code}"
+        except (requests.ConnectionError, requests.Timeout) as e:
+            if wait is None:
+                raise
+            why = type(e).__name__               # 예외 문자열에는 서비스키가 든 주소가 있어 출력하지 않는다
+        print(f"기상청 연결 실패({i}번째, {why}) · {wait}초 뒤 재시도", flush=True)
+        time.sleep(wait)
+
+
+def fetch_kma_forecast(service_key: str, nx: int = 55, ny: int = 129, base: dt.datetime | None = None,
+                       retry_waits: tuple = ()) -> pd.DataFrame:
+    """기상청 단기예보 조회(getVilageFcst). 김포 운양동 격자는 nx=55, ny=129(Lambert 변환으로 확인).
+    VEC 풍향(도), WSD 풍속(m/s), REH 습도(%), TMP 기온(℃), PCP 1시간 강수량(문자열).
+    retry_waits: 재시도 전 대기 시간(초) 목록. 기본은 재시도 없음(앱 화면이 오래 멈추지 않게). 정기 작업만 값을 넘긴다."""
     if base is None:
         from zoneinfo import ZoneInfo
         base = dt.datetime.now(ZoneInfo("Asia/Seoul")).replace(tzinfo=None)  # 발표시각 계산은 항상 KST 기준
@@ -122,7 +141,7 @@ def fetch_kma_forecast(service_key: str, nx: int = 55, ny: int = 129, base: dt.d
     if "%" in service_key:                      # 공공데이터포털 '인코딩' 키를 넣어도 되게: requests 가 다시 인코딩한다
         from urllib.parse import unquote
         params["serviceKey"] = unquote(service_key)
-    r = requests.get(url, params=params, timeout=20)
+    r = _get_with_retry(url, params, retry_waits)
     try:
         js = r.json()
     except ValueError:                           # 인증 오류 등은 XML 로 온다 (SERVICE_KEY_IS_NOT_REGISTERED_ERROR 등)

@@ -24,6 +24,7 @@ from odor_model.predict import load_model, predict_rows, fetch_kma_forecast   # 
 from odor_model.prerun import plan                                            # noqa: E402
 
 KST = ZoneInfo("Asia/Seoul")
+KMA_RETRY_WAITS = (15, 30, 60)   # 기상청 연결 실패 시 대기(초). 최대 4번 시도, 길어도 약 3분(작업 제한 10분)
 
 
 def _secrets_section(name: str) -> dict:
@@ -138,7 +139,7 @@ def main():
         if not cfg["kma_key"]:
             raise SystemExit("기상청 서비스키가 없습니다(KMA_SERVICE_KEY).")
         try:
-            weather = fetch_kma_forecast(cfg["kma_key"], cfg["nx"], cfg["ny"])
+            weather = fetch_kma_forecast(cfg["kma_key"], cfg["nx"], cfg["ny"], retry_waits=KMA_RETRY_WAITS)
         except Exception as e:  # noqa: BLE001
             # 예보를 못 받으면 옛 일정(ON 등)을 그대로 두지 않고 '판단 보류'로 바꿔 둔다. 기기는 직전 상태를 유지한다.
             print(f"예보 조회 실패 · {e}")
