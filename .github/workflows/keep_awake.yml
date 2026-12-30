@@ -1,13 +1,13 @@
 name: keep-awake
 on: { push: { branches: [keep-awake] } }
+permissions: { contents: write }
 jobs:
   open:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
       - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -q fonts-noto-cjk >/dev/null
       - run: python scripts/_diag.py
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: "*.png" }
+      - run: |
+          git config user.name actions; git config user.email actions@github.com
+          git checkout -q --orphan portfolio-shots; git rm -rfq --cached .; git add -f shots; git commit -qm "포트폴리오용 화면 캡처"; git push -qf origin portfolio-shots
