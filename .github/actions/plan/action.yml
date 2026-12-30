@@ -1,0 +1,15 @@
+name: plan-devices
+description: 기상청 예보를 받아 기기 작동 일정을 계산한다. 키는 부르는 작업의 env 로 받는다.
+inputs:
+  demo: { description: "시연 가상 예보로 계산 (true/false)", default: "false" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.11", cache: pip }
+    - shell: bash
+      run: pip install pandas numpy scipy joblib "scikit-learn==1.8.0" requests
+    - shell: bash
+      env: { DEMO: "${{ inputs.demo }}" }
+      run: |
+        if [ "$DEMO" = "true" ]; then python -m scripts.plan_devices --demo; else python -m scripts.plan_devices; fi

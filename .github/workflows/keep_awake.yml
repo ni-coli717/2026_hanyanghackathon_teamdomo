@@ -1,0 +1,17 @@
+name: keep-awake
+# 배포 앱은 12시간쯤 접속이 없으면 잠든다. 2시간마다 브라우저로 열어 깨어 있게 한다.
+# GitHub 예약 실행은 몇 시간씩 밀리기도 해서 12시간보다 훨씬 촘촘하게 잡았다.
+on:
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
+      - run: python -m scripts.keep_awake
