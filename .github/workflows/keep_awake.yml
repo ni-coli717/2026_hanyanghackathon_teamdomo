@@ -1,14 +1,13 @@
 name: keep-awake
-on:
-  push:
-    branches: [keep-awake]
+on: { push: { branches: [keep-awake] } }
 jobs:
   open:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
-      - run: python -m scripts.keep_awake --trace
+      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null && sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+      - run: python scripts/_diag.py
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: "*.png" }
